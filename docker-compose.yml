@@ -1,0 +1,22 @@
+# Local PostgreSQL for development.
+# Set DB_PASSWORD in your shell (or an untracked .env file) before running:
+#   docker compose up -d db
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME:-digital_library}
+      POSTGRES_USER: ${DB_USERNAME:-library}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting the database}
+    ports:
+      - "5432:5432"
+    volumes:
+      - library-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  library-db:

@@ -1,0 +1,74 @@
+# Render Blueprint: PostgreSQL + Spring Boot API (Docker) + React static site.
+# Values marked "sync: false" are entered in the Render dashboard on first deploy;
+# no secrets are stored in this file.
+databases:
+  - name: library-db
+    plan: free
+    databaseName: digital_library
+    user: library
+
+services:
+  - type: web
+    name: library-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./project-backend/Dockerfile
+    dockerContext: ./project-backend
+    healthCheckPath: /actuator/health
+    buildFilter:
+      paths:
+        - project-backend/**
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: library-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: library-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: library-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: library-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: library-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # e.g. https://library-frontend.onrender.com
+      - key: ADMIN_EMAIL
+        value: admin.library@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: USER_EMAIL
+        value: user.library@gmail.com
+      - key: USER_PASSWORD
+        sync: false
+      - key: SEED_SAMPLE_RESOURCES
+        value: "true"
+      - key: JAVA_OPTS
+        value: -XX:MaxRAMPercentage=75
+
+  - type: web
+    name: library-frontend
+    runtime: static
+    rootDir: project-frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    buildFilter:
+      paths:
+        - project-frontend/**
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false # e.g. https://library-backend.onrender.com

@@ -1,0 +1,10 @@
+# Quick-start profile: in-memory database, no PostgreSQL required.
+# Activate with SPRING_PROFILES_ACTIVE=h2. Data is lost on restart.
+spring:
+  datasource:
+    url: jdbc:h2:mem:digital_library;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

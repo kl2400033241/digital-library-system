@@ -1,0 +1,22 @@
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Backend build output
+target/
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
