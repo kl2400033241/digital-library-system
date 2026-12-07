@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { AuthCard, EMAIL_PATTERN, Field, PasswordInput } from '../components/AuthCard.jsx';
 import { ErrorAlert } from '../components/common.jsx';
 
 export default function LoginPage() {
@@ -9,15 +10,26 @@ export default function LoginPage() {
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   if (user) return <Navigate to="/dashboard" replace />;
 
+  const validate = () => {
+    const next = {};
+    if (!email.trim()) next.email = 'Enter your email address.';
+    else if (!EMAIL_PATTERN.test(email.trim())) next.email = 'Enter a valid email address.';
+    if (!password) next.password = 'Enter your password.';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setBusy(true);
     setError(null);
+    if (!validate()) return;
+    setBusy(true);
     try {
       await login(email.trim(), password);
       navigate(location.state?.from || '/dashboard', { replace: true });
@@ -29,30 +41,28 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="card auth-card mx-auto border-0 shadow-sm mt-md-4">
-      <div className="card-body p-4">
-        <h1 className="h4 mb-1">Welcome back</h1>
-        <p className="text-secondary mb-4">Log in to access the digital resource library.</p>
-        <ErrorAlert error={error} />
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="mb-3">
-            <label htmlFor="email" className="form-label">Email</label>
-            <input id="email" type="email" className="form-control" autoComplete="email" required
-              value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="mb-4">
-            <label htmlFor="password" className="form-label">Password</label>
-            <input id="password" type="password" className="form-control" autoComplete="current-password" required
-              value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          <button type="submit" className="btn btn-primary w-100" disabled={busy || !email || !password}>
-            {busy ? 'Logging in...' : 'Log in'}
-          </button>
-        </form>
-        <p className="text-center small mt-3 mb-0">
-          New here? <Link to="/register">Create an account</Link>
-        </p>
-      </div>
-    </div>
+    <AuthCard
+      title="Welcome back"
+      subtitle="Log in to your Digital Library account"
+      footer={<>New to Digital Library? <Link to="/register" className="fw-semibold">Create an account</Link></>}
+    >
+      <ErrorAlert error={error} />
+      <form onSubmit={handleSubmit} noValidate>
+        <Field id="email" label="Email address" error={errors.email}>
+          <input id="email" type="email" className={`form-control${errors.email ? ' is-invalid' : ''}`}
+            autoComplete="email" placeholder="you@example.com" value={email}
+            aria-invalid={errors.email ? true : undefined} aria-describedby={errors.email ? 'email-error' : undefined}
+            onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field id="password" label="Password" error={errors.password}>
+          <PasswordInput id="password" value={password} invalid={Boolean(errors.password)}
+            autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        <button type="submit" className="btn btn-primary w-100 mt-2 py-2" disabled={busy}>
+          {busy ? <span className="spinner-border spinner-border-sm" aria-hidden="true" /> : <i className="bi bi-box-arrow-in-right" aria-hidden="true" />}
+          {busy ? 'Logging in...' : 'Log in'}
+        </button>
+      </form>
+    </AuthCard>
   );
 }

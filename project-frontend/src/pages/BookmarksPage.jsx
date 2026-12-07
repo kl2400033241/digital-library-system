@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { ErrorAlert, Spinner, TypeBadge, formatDate } from '../components/common.jsx';
+import { EmptyState, ErrorAlert, PageHeader, Spinner, TypeBadge, formatDate } from '../components/common.jsx';
 
 export default function BookmarksPage() {
   const [items, setItems] = useState(null);
@@ -20,28 +20,55 @@ export default function BookmarksPage() {
     }
   };
 
+  const download = async (bookmark) => {
+    try {
+      await api.downloadResource(bookmark.resourceId, bookmark.title);
+    } catch (err) {
+      setError(err);
+    }
+  };
+
   return (
     <>
-      <h1 className="h3 mb-3">My bookmarks</h1>
+      <PageHeader title="My bookmarks"
+        subtitle={items ? `${items.length} saved resource${items.length === 1 ? '' : 's'}` : 'Resources you saved for later'}>
+        <Link to="/resources" className="btn btn-outline-primary"><i className="bi bi-search" aria-hidden="true" />Browse library</Link>
+      </PageHeader>
       <ErrorAlert error={error} onClose={() => setError(null)} />
+
       {!items ? <Spinner /> : items.length === 0 ? (
-        <p className="text-secondary">
-          You have not bookmarked anything yet. <Link to="/resources">Browse the library</Link>.
-        </p>
+        <EmptyState icon="bi-bookmark" title="No bookmarks yet"
+          message="Save resources while browsing and they will show up here for quick access."
+          actionLabel="Browse the library" actionTo="/resources" actionIcon="bi-search" />
       ) : (
-        <div className="list-group shadow-sm">
+        <div className="row g-3 g-lg-4">
           {items.map((b) => (
-            <div key={b.id} className="list-group-item d-flex justify-content-between align-items-center gap-2">
-              <div>
-                <Link to={`/resources/${b.resourceId}`} className="fw-semibold text-decoration-none">{b.title}</Link>
-                <div className="small text-secondary">
-                  <TypeBadge type={b.type} /> {b.author || 'Unknown author'}
-                  {b.subject && <> &middot; {b.subject}</>} &middot; saved {formatDate(b.createdAt)}
+            <div className="col-sm-6 col-lg-4" key={b.id}>
+              <article className="surface resource-card">
+                <div className="d-flex align-items-center justify-content-between gap-2">
+                  <TypeBadge type={b.type} />
+                  <span className="small text-secondary">Saved {formatDate(b.createdAt)}</span>
                 </div>
-              </div>
-              <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => remove(b.resourceId)}>
-                <i className="bi bi-bookmark-x" /> Remove
-              </button>
+                <h3 className="title clamp-2"><Link to={`/resources/${b.resourceId}`}>{b.title}</Link></h3>
+                <div className="meta text-truncate">
+                  <i className="bi bi-person me-1" aria-hidden="true" />
+                  {b.author || 'Unknown author'}
+                  {b.subject && <> &middot; {b.subject}</>}
+                </div>
+                <div className="card-actions mt-auto">
+                  <Link to={`/resources/${b.resourceId}`} className="btn btn-sm btn-outline-primary flex-grow-1">
+                    View details<i className="bi bi-arrow-right" aria-hidden="true" />
+                  </Link>
+                  <button type="button" className="btn btn-sm btn-outline-secondary btn-icon" title="Download"
+                    aria-label={`Download ${b.title}`} onClick={() => download(b)}>
+                    <i className="bi bi-download" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="btn btn-sm btn-outline-secondary btn-icon bookmark-btn active"
+                    title="Remove bookmark" aria-label={`Remove bookmark for ${b.title}`} onClick={() => remove(b.resourceId)}>
+                    <i className="bi bi-bookmark-fill" aria-hidden="true" />
+                  </button>
+                </div>
+              </article>
             </div>
           ))}
         </div>

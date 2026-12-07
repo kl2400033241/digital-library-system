@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { AuthCard, EMAIL_PATTERN, Field, PasswordInput } from '../components/AuthCard.jsx';
 import { ErrorAlert } from '../components/common.jsx';
 
 export default function RegisterPage() {
   const { user, register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirm: '' });
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -14,12 +16,23 @@ export default function RegisterPage() {
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
+  const validate = () => {
+    const next = {};
+    if (!form.fullName.trim()) next.fullName = 'Enter your full name.';
+    if (!form.email.trim()) next.email = 'Enter your email address.';
+    else if (!EMAIL_PATTERN.test(form.email.trim())) next.email = 'Enter a valid email address.';
+    if (form.password.length < 8) next.password = 'Use at least 8 characters.';
+    if (!form.confirm) next.confirm = 'Confirm your password.';
+    else if (form.password !== form.confirm) next.confirm = 'Passwords do not match.';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (form.password.length < 8) return setError('Password must be at least 8 characters.');
-    if (form.password !== form.confirm) return setError('Passwords do not match.');
-    setBusy(true);
     setError(null);
+    if (!validate()) return;
+    setBusy(true);
     try {
       await register(form.fullName.trim(), form.email.trim(), form.password);
       navigate('/dashboard', { replace: true });
@@ -30,43 +43,42 @@ export default function RegisterPage() {
     }
   };
 
+  const inputProps = (field) => ({
+    id: field,
+    className: `form-control${errors[field] ? ' is-invalid' : ''}`,
+    value: form[field],
+    onChange: update(field),
+    'aria-invalid': errors[field] ? true : undefined,
+    'aria-describedby': errors[field] ? `${field}-error` : undefined,
+  });
+
   return (
-    <div className="card auth-card mx-auto border-0 shadow-sm mt-md-4">
-      <div className="card-body p-4">
-        <h1 className="h4 mb-1">Create an account</h1>
-        <p className="text-secondary mb-4">Browse, download and bookmark learning resources.</p>
-        <ErrorAlert error={error} />
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="mb-3">
-            <label htmlFor="fullName" className="form-label">Full name</label>
-            <input id="fullName" className="form-control" autoComplete="name" maxLength={120} required
-              value={form.fullName} onChange={update('fullName')} />
-          </div>
-          <div className="mb-3">
-            <label htmlFor="email" className="form-label">Email</label>
-            <input id="email" type="email" className="form-control" autoComplete="email" maxLength={160} required
-              value={form.email} onChange={update('email')} />
-          </div>
-          <div className="mb-3">
-            <label htmlFor="password" className="form-label">Password</label>
-            <input id="password" type="password" className="form-control" autoComplete="new-password" required
-              value={form.password} onChange={update('password')} />
-            <div className="form-text">At least 8 characters.</div>
-          </div>
-          <div className="mb-4">
-            <label htmlFor="confirm" className="form-label">Confirm password</label>
-            <input id="confirm" type="password" className="form-control" autoComplete="new-password" required
-              value={form.confirm} onChange={update('confirm')} />
-          </div>
-          <button type="submit" className="btn btn-primary w-100"
-            disabled={busy || !form.fullName || !form.email || !form.password}>
-            {busy ? 'Creating account...' : 'Register'}
-          </button>
-        </form>
-        <p className="text-center small mt-3 mb-0">
-          Already registered? <Link to="/login">Log in</Link>
-        </p>
-      </div>
-    </div>
+    <AuthCard
+      title="Create your account"
+      subtitle="Browse, download and bookmark learning resources"
+      footer={<>Already have an account? <Link to="/login" className="fw-semibold">Log in</Link></>}
+    >
+      <ErrorAlert error={error} />
+      <form onSubmit={handleSubmit} noValidate>
+        <Field id="fullName" label="Full name" error={errors.fullName}>
+          <input {...inputProps('fullName')} autoComplete="name" maxLength={120} placeholder="Jane Doe" />
+        </Field>
+        <Field id="email" label="Email address" error={errors.email}>
+          <input {...inputProps('email')} type="email" autoComplete="email" maxLength={160} placeholder="you@example.com" />
+        </Field>
+        <Field id="password" label="Password" error={errors.password} hint="At least 8 characters.">
+          <PasswordInput id="password" value={form.password} invalid={Boolean(errors.password)}
+            autoComplete="new-password" onChange={update('password')} />
+        </Field>
+        <Field id="confirm" label="Confirm password" error={errors.confirm}>
+          <PasswordInput id="confirm" value={form.confirm} invalid={Boolean(errors.confirm)}
+            autoComplete="new-password" onChange={update('confirm')} />
+        </Field>
+        <button type="submit" className="btn btn-primary w-100 mt-2 py-2" disabled={busy}>
+          {busy ? <span className="spinner-border spinner-border-sm" aria-hidden="true" /> : <i className="bi bi-person-plus" aria-hidden="true" />}
+          {busy ? 'Creating account...' : 'Create account'}
+        </button>
+      </form>
+    </AuthCard>
   );
 }

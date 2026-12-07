@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import NavBar from './components/NavBar.jsx';
-import { RequireAuth } from './components/common.jsx';
+import { EmptyState, RequireAuth } from './components/common.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
@@ -25,7 +25,7 @@ export default function App() {
   return (
     <>
       <NavBar />
-      <main className="container py-4">
+      <main className="app-main container py-4 py-lg-5">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<LoginPage />} />
@@ -43,14 +43,19 @@ export default function App() {
           <Route
             path="*"
             element={
-              <div className="text-center py-5">
-                <h1 className="display-6">Page not found</h1>
-                <a href="/">Go home</a>
-              </div>
+              <EmptyState icon="bi-signpost-split" title="Page not found"
+                message="The page you are looking for does not exist or has moved."
+                actionLabel="Go to dashboard" actionTo="/" actionIcon="bi-house" />
             }
           />
         </Routes>
       </main>
+      <footer className="app-footer py-3">
+        <div className="container d-flex flex-wrap justify-content-between gap-2">
+          <span>&copy; {new Date().getFullYear()} Digital Library</span>
+          <span>Textbooks, research papers and study guides in one place.</span>
+        </div>
+      </footer>
     </>
   );
 }

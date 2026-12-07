@@ -3,92 +3,126 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ResourceCard from '../components/ResourceCard.jsx';
-import { ErrorAlert, Spinner } from '../components/common.jsx';
+import { EmptyState, ErrorAlert, Spinner, StatCard } from '../components/common.jsx';
 
-function StatCard({ label, value, icon, variant = 'primary', to }) {
-  const body = (
-    <div className="card stat-card border-0 shadow-sm h-100">
-      <div className="card-body d-flex align-items-center">
-        <i className={`bi ${icon} fs-2 text-${variant} me-3`} />
-        <div>
-          <div className="display-6">{value}</div>
-          <div className="text-secondary small">{label}</div>
-        </div>
+function Hero({ name, isAdmin }) {
+  return (
+    <section className="hero mb-4">
+      <span className="eyebrow">{isAdmin ? 'Administrator' : 'Digital Library'}</span>
+      <h1>Welcome back, {name}</h1>
+      <p>
+        {isAdmin
+          ? 'Review new submissions, keep the catalogue organised and moderate community feedback.'
+          : 'Discover textbooks, research papers, study guides and lecture notes shared by your community.'}
+      </p>
+      <div className="d-flex flex-wrap gap-2">
+        {isAdmin ? (
+          <>
+            <Link to="/admin/resources" className="btn btn-light"><i className="bi bi-list-check" aria-hidden="true" />Review submissions</Link>
+            <Link to="/submit" className="btn btn-ghost"><i className="bi bi-cloud-arrow-up" aria-hidden="true" />Upload resource</Link>
+            <Link to="/admin/users" className="btn btn-ghost"><i className="bi bi-people" aria-hidden="true" />Manage users</Link>
+          </>
+        ) : (
+          <>
+            <Link to="/resources" className="btn btn-light"><i className="bi bi-search" aria-hidden="true" />Search the library</Link>
+            <Link to="/bookmarks" className="btn btn-ghost"><i className="bi bi-bookmark" aria-hidden="true" />My bookmarks</Link>
+            <Link to="/submit" className="btn btn-ghost"><i className="bi bi-cloud-arrow-up" aria-hidden="true" />Submit a resource</Link>
+          </>
+        )}
       </div>
-    </div>
+    </section>
   );
-  return to ? <Link to={to} className="text-decoration-none text-body">{body}</Link> : body;
+}
+
+function ResourceSection({ title, items, link }) {
+  return (
+    <section className="mb-5">
+      <div className="section-title">
+        <h2>{title}</h2>
+        <Link to={link} className="btn btn-sm btn-link px-0">View all<i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+      </div>
+      {!items ? <Spinner /> : items.length === 0 ? (
+        <EmptyState icon="bi-journal" title="Nothing here yet" message="Resources will appear here once they are published." />
+      ) : (
+        <div className="row g-3 g-lg-4">
+          {items.map((r) => <div className="col-md-6 col-lg-4" key={r.id}><ResourceCard resource={r} /></div>)}
+        </div>
+      )}
+    </section>
+  );
 }
 
 function AdminDashboard() {
   const [stats, setStats] = useState(null);
+  const [latest, setLatest] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     api.adminStats().then(setStats).catch(setError);
+    api.searchResources({ size: 3, sort: 'newest', status: 'PENDING' }).then((p) => setLatest(p.content)).catch(setError);
   }, []);
-
-  if (error) return <ErrorAlert error={error} />;
-  if (!stats) return <Spinner />;
 
   return (
     <>
-      <div className="row g-3 mb-4">
-        <div className="col-6 col-lg-3"><StatCard label="Pending approval" value={stats.pendingResources} icon="bi-hourglass-split" variant="warning" to="/admin/resources" /></div>
-        <div className="col-6 col-lg-3"><StatCard label="Approved resources" value={stats.approvedResources} icon="bi-check2-circle" variant="success" to="/resources" /></div>
-        <div className="col-6 col-lg-3"><StatCard label="Registered users" value={stats.totalUsers} icon="bi-people" to="/admin/users" /></div>
-        <div className="col-6 col-lg-3"><StatCard label="Total downloads" value={stats.totalDownloads} icon="bi-download" variant="info" /></div>
+      <ErrorAlert error={error} />
+      <div className="row g-3 mb-5">
+        <div className="col-6 col-lg-3"><StatCard label="Total resources" value={stats?.totalResources} icon="bi-collection" tone="indigo" to="/admin/resources?status=" /></div>
+        <div className="col-6 col-lg-3"><StatCard label="Pending reviews" value={stats?.pendingResources} icon="bi-hourglass-split" tone="amber" to="/admin/resources" /></div>
+        <div className="col-6 col-lg-3"><StatCard label="Registered users" value={stats?.totalUsers} icon="bi-people" tone="sky" to="/admin/users" /></div>
+        <div className="col-6 col-lg-3"><StatCard label="Total downloads" value={stats?.totalDownloads} icon="bi-download" tone="emerald" /></div>
       </div>
-      <div className="row g-3">
-        <div className="col-md-4">
-          <Link to="/submit" className="btn btn-primary w-100 py-3"><i className="bi bi-cloud-upload me-2" />Upload a resource</Link>
+      <section className="mb-4">
+        <div className="section-title">
+          <h2>Awaiting review</h2>
+          <Link to="/admin/resources" className="btn btn-sm btn-link px-0">Open queue<i className="bi bi-arrow-right" aria-hidden="true" /></Link>
         </div>
-        <div className="col-md-4">
-          <Link to="/admin/resources" className="btn btn-outline-primary w-100 py-3"><i className="bi bi-list-check me-2" />Review submissions</Link>
-        </div>
-        <div className="col-md-4">
-          <Link to="/admin/feedback" className="btn btn-outline-primary w-100 py-3">
-            <i className="bi bi-chat-left-text me-2" />Moderate feedback ({stats.totalFeedback})
-          </Link>
-        </div>
-      </div>
+        {!latest ? <Spinner /> : latest.length === 0 ? (
+          <EmptyState icon="bi-check2-all" title="All caught up" message="There are no submissions waiting for review." />
+        ) : (
+          <div className="row g-3 g-lg-4">
+            {latest.map((r) => <div className="col-md-6 col-lg-4" key={r.id}><ResourceCard resource={r} showStatus /></div>)}
+          </div>
+        )}
+      </section>
     </>
   );
 }
 
 function UserDashboard() {
+  const [summary, setSummary] = useState({});
   const [latest, setLatest] = useState(null);
   const [popular, setPopular] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    api.searchResources({ size: 3, sort: 'newest' }).then((p) => setLatest(p.content)).catch(setError);
+    api.searchResources({ size: 3, sort: 'newest' })
+      .then((p) => {
+        setLatest(p.content);
+        setSummary((s) => ({ ...s, total: p.totalElements }));
+      })
+      .catch(setError);
     api.searchResources({ size: 3, sort: 'downloads' }).then((p) => setPopular(p.content)).catch(setError);
+    api.bookmarks().then((b) => setSummary((s) => ({ ...s, bookmarks: b.length }))).catch(() => {});
+    api.myResources()
+      .then((list) => setSummary((s) => ({
+        ...s,
+        submissions: list.length,
+        pending: list.filter((r) => r.status === 'PENDING').length,
+      })))
+      .catch(() => {});
   }, []);
-
-  const section = (title, items) => (
-    <section className="mb-4">
-      <h2 className="h5 mb-3">{title}</h2>
-      {!items ? <Spinner /> : items.length === 0 ? (
-        <p className="text-secondary">Nothing here yet.</p>
-      ) : (
-        <div className="row g-3">
-          {items.map((r) => <div className="col-md-4" key={r.id}><ResourceCard resource={r} /></div>)}
-        </div>
-      )}
-    </section>
-  );
 
   return (
     <>
       <ErrorAlert error={error} />
-      <div className="row g-3 mb-4">
-        <div className="col-md-4"><Link to="/resources" className="btn btn-primary w-100 py-3"><i className="bi bi-search me-2" />Search the library</Link></div>
-        <div className="col-md-4"><Link to="/bookmarks" className="btn btn-outline-primary w-100 py-3"><i className="bi bi-bookmark me-2" />My bookmarks</Link></div>
-        <div className="col-md-4"><Link to="/submit" className="btn btn-outline-primary w-100 py-3"><i className="bi bi-cloud-upload me-2" />Submit a resource</Link></div>
+      <div className="row g-3 mb-5">
+        <div className="col-6 col-lg-3"><StatCard label="Total resources" value={summary.total} icon="bi-collection" tone="indigo" to="/resources" /></div>
+        <div className="col-6 col-lg-3"><StatCard label="Bookmarks" value={summary.bookmarks} icon="bi-bookmark-star" tone="violet" to="/bookmarks" /></div>
+        <div className="col-6 col-lg-3"><StatCard label="My submissions" value={summary.submissions} icon="bi-folder2-open" tone="sky" to="/my-submissions" /></div>
+        <div className="col-6 col-lg-3"><StatCard label="Pending review" value={summary.pending} icon="bi-hourglass-split" tone="amber" to="/my-submissions" /></div>
       </div>
-      {section('Recently added', latest)}
-      {section('Most downloaded', popular)}
+      <ResourceSection title="Recently added" items={latest} link="/resources?sort=newest" />
+      <ResourceSection title="Most downloaded" items={popular} link="/resources?sort=downloads" />
     </>
   );
 }
@@ -97,12 +131,7 @@ export default function DashboardPage() {
   const { user, isAdmin } = useAuth();
   return (
     <>
-      <div className="mb-4">
-        <h1 className="h3 mb-1">Hello, {user.fullName.split(' ')[0]}</h1>
-        <p className="text-secondary mb-0">
-          {isAdmin ? 'Manage the library, review submissions and moderate feedback.' : 'Find textbooks, research papers and study guides.'}
-        </p>
-      </div>
+      <Hero name={user.fullName.split(' ')[0]} isAdmin={isAdmin} />
       {isAdmin ? <AdminDashboard /> : <UserDashboard />}
     </>
   );
